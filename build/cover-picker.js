@@ -152,7 +152,9 @@
         const langs = (e.languages || []).map((l) => l.key.split("/").pop());
         const year = +((String(e.publish_date || "").match(/(19|20)\d\d/) || [0])[0]);
         return { e, langs, year, eng: !langs.length || langs.includes("eng"), audio: /audio|cd|mp3|cassette|audible|sound/i.test(e.physical_format || ""), isbn: (e.isbn_10 || [])[0] || null };
-      }).filter((x) => (x.e.covers || []).some((c) => c > 0) && !x.audio && (x.eng || x.langs.some((l) => allow.includes(l)) || tOK(x.e.title || "")))
+      }).filter((x) => (x.e.covers || []).some((c) => c > 0) && !x.audio
+        && !/\((chinese|japanese|korean|spanish|german|french|italian|russian|portuguese|polish|dutch|turkish|arabic|hebrew|vietnamese|thai)\b[^)]*\)/i.test(x.e.title || "")
+        && (x.eng || x.langs.some((l) => allow.includes(l)) || (!x.langs.length && tOK(x.e.title || ""))))
         .sort((x, y) => (y.eng - x.eng) || (y.year - x.year));
       for (const x of entries.slice(0, 10)) add(x.e.covers.find((c) => c > 0), { src: "edition", eng: x.eng, year: x.year, isbn: x.isbn, fmt: x.e.physical_format || "" });
       if (cands.size >= 10) break;
