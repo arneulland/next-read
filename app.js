@@ -178,11 +178,12 @@
   let CACHE = {};
   try { CACHE = JSON.parse(localStorage.getItem("next-read-covers-v1") || "{}"); } catch (e) {}
   const coverUrl = (b) => (typeof COVERS !== "undefined" && COVERS[b.id]) || CACHE[b.id] || null;
-  // The first books on the page load at once; the rest wait until they are near the screen.
-  function coverHtml(b, eager) {
+  // All covers on the page start loading at once, so none of them pops in late while scrolling;
+  // the five at the top go first.
+  function coverHtml(b, first) {
     const [h, s, l] = jacket(b), url = coverUrl(b);
     return `<span class="jk" style="--h:${h};--s:${s};--l:${l}" lang="en"><b>${esc(b.t)}</b><i>${esc(b.a)}</i></span>` +
-      (url ? `<img src="${esc(url)}" alt="" loading="${eager ? "eager" : "lazy"}"${eager ? ' fetchpriority="high"' : ""} decoding="async" onload="if(this.naturalWidth>40)this.classList.add('ok')" onerror="this.remove()">` : "");
+      (url ? `<img src="${esc(url)}" alt=""${first ? ' fetchpriority="high"' : ""} decoding="async" onload="if(this.naturalWidth>40)this.classList.add('ok')" onerror="this.remove()">` : "");
   }
   // Books without a stored cover: ask Open Library from the browser, once, and remember the answer.
   const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[:(].*$/, "").replace(/&/g, " and ").replace(/[^a-z0-9 ]+/g, " ").replace(/^(the|a|an) /, "").replace(/\s+/g, " ").trim();
