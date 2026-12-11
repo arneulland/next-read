@@ -372,7 +372,7 @@
     $("dWhy").innerHTML = why.map(([mk, k, txt]) => `<li><span class="mk" aria-hidden="true">${mk}</span><span><b>${esc(k)}:</b> ${esc(txt)}</span></li>`).join("");
     const q = encodeURIComponent(b.t + " " + surname(b.a));
     $("dGood").href = "https://www.goodreads.com/search?q=" + q;
-    $("dAdl").href = "https://www.adlibris.com/no/sok?q=" + q;
+    $("dShop").href = "https://www.ark.no/sok?text=" + q; // Adlibris closed in Norway in 2026
     $("dAmz").href = "https://www.amazon.com/s?k=" + q + "&i=stripbooks";
     $("dRead").textContent = S.read.includes(b.id) ? t("unread") : t("readIt");
     if (!$("dlg").open) $("dlg").showModal();

@@ -59,11 +59,11 @@ var TEXT = {
     asked: "{where}, as you asked.", between: "in between", betweenOk: "in between, close to what you asked for.",
     leanedTo: "{where}. You leaned toward {want}.",
     noSliders: "No sliders set", noSlidersText: "move one to see how this book fits.",
-    good: "Reviews on Goodreads", adl: "Find it at Adlibris", amz: "Find it on Amazon", close: "Close",
+    good: "Reviews on Goodreads", shop: "Find it at ARK", amz: "Find it on Amazon", close: "Close",
     aboutTitle: "How it works",
     about1: "Every book on the shelf has a score on each of the six sliders. The further you move a slider from the middle, the more it counts. A book gets a higher match the closer it sits to where you put the sliders, and well-loved books get a small head start. The five closest matches are shown in full, followed by 20 more. They come from different authors, and no single topic takes over.",
     about2: "A recommendation only counts if we could find where the person made it: a shareholder letter, an interview, a published reading list or their own post. Open any book to see the source. The summaries are our own words. Your choices and the books you mark as read stay in your browser.",
-    foot: "Made by Arne Ulland. Covers from Open Library. Links go to searches on Goodreads, Adlibris and Amazon; nobody earns anything from them.",
+    foot: "Made by Arne Ulland. Covers from Open Library. Links go to searches on Goodreads, ARK and Amazon; nobody earns anything from them.",
   },
   no: {
     docTitle: "Next Read: finn den neste boken du skal lese",
@@ -123,11 +123,11 @@ var TEXT = {
     asked: "{where}, som du ba om.", between: "midt imellom", betweenOk: "midt imellom, nær det du ba om.",
     leanedTo: "{where}. Du hellet mot {want}.",
     noSliders: "Ingen glidebrytere er flyttet", noSlidersText: "flytt en for å se hvordan boken passer.",
-    good: "Anmeldelser på Goodreads", adl: "Finn den hos Adlibris", amz: "Finn den på Amazon", close: "Lukk",
+    good: "Anmeldelser på Goodreads", shop: "Finn den hos ARK", amz: "Finn den på Amazon", close: "Lukk",
     aboutTitle: "Slik fungerer det",
     about1: "Hver bok på hylla har en verdi på hver av de seks glidebryterne. Jo lenger du flytter en glidebryter fra midten, desto mer teller den. En bok får høyere treff jo nærmere den ligger der du satte glidebryterne, og godt likte bøker får et lite forsprang. De fem som passer best, vises i sin helhet, og deretter 20 til. Bøkene er av ulike forfattere, og ikke noe tema får dominere.",
     about2: "En anbefaling teller bare hvis vi fant hvor personen kom med den: i et aksjonærbrev, et intervju, en publisert leseliste eller et eget innlegg. Åpne en bok for å se kilden. Beskrivelsene av bøkene er på engelsk og skrevet med egne ord. Valgene dine og bøkene du merker som lest, blir værende i nettleseren din.",
-    foot: "Laget av Arne Ulland. Omslag fra Open Library. Lenkene går til søk på Goodreads, Adlibris og Amazon, og ingen tjener noe på dem.",
+    foot: "Laget av Arne Ulland. Omslag fra Open Library. Lenkene går til søk på Goodreads, ARK og Amazon, og ingen tjener noe på dem.",
   },
 };
 if (typeof module !== "undefined") module.exports = { TEXT: TEXT };
