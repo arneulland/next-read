@@ -13,7 +13,7 @@ t("every book is complete", () => {
     assert(b.t && b.a && b.s && b.y && b.pg > 50, "fields " + b.t);
     assert(["f", "n"].includes(b.k) && b.g.length && b.g.every((g) => GENRES[g] && GENRES[g].k === b.k), "genres " + b.t);
     for (const k of "WDSU") assert(b[k] >= 0 && b[k] <= 100, k + " " + b.t);
-    assert(!/torghatten|kelly sizer|members/i.test(b.s), "no site-specific words: " + b.t);
+    assert(!/torghatten|kelly sizer|\bmembers\b/i.test(b.s), "no site-specific words: " + b.t);
   }
 });
 
