@@ -28,12 +28,13 @@ function match(b, prefs) {
   return { fit: sw ? 1 - sd / sw : null, parts: parts };
 }
 
-// Hard filters: kind ("all", "f" or "n"), genres (any of), curators (any of).
+// Hard filters: kind ("all", "f" or "n"), genres (any of), curators (any of), one hashtag.
 function filter(books, f) {
   return books.filter(function (b) {
     if (f.kind && f.kind !== "all" && b.k !== f.kind) return false;
     if (f.genres && f.genres.length && !b.g.some(function (g) { return f.genres.indexOf(g) >= 0; })) return false;
     if (f.cur && f.cur.length && !(b.by || []).some(function (x) { return f.cur.indexOf(x[0]) >= 0; })) return false;
+    if (f.tag && (b.tg || []).indexOf(f.tag) < 0) return false;
     return true;
   });
 }

@@ -125,6 +125,18 @@ input[type=range]:focus-visible { outline-offset: 0; }
   .pick .sum { font-size: 15px; }
 }
 
+/* Hashtags: three per book; select one to see every book with it. */
+.hash { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; }
+.tag { all: unset; cursor: pointer; color: var(--focus); font-size: 13.5px; font-weight: 500; line-height: 1.5; }
+.tag:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tag:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+.pick .side { align-items: baseline; flex-wrap: wrap; gap: 6px 18px; }
+.card .hash { margin-top: 6px; gap: 0 8px; }
+.card .tag { font-size: 12.5px; }
+.tag-active { margin: 10px 0 0; font-size: 14.5px; }
+.tag-active b { font-weight: 600; }
+.hash-line { margin: 10px 0 0; }
+
 /* The rest of the page of books: a shelf of covers. */
 .rest-title { font: 600 21px/1.2 var(--serif); margin: 34px 0 16px; letter-spacing: -.01em; }
 .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 28px 20px; }
@@ -135,7 +147,7 @@ input[type=range]:focus-visible { outline-offset: 0; }
 .card .open:hover .t { text-decoration: underline; text-underline-offset: 3px; }
 .card .a { font-size: 13px; color: var(--graphite); line-height: 1.35; }
 .card .m { font-size: 13px; font-weight: 600; margin-top: 2px; }
-.card .tag { font-size: 13px; color: var(--graphite); }
+.card .why-tag { font-size: 13px; color: var(--graphite); }
 @media (max-width: 560px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; } }
 
 /* Covers: a real cover when we have one, a typeset jacket when we don't. */

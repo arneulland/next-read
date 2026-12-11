@@ -1,6 +1,6 @@
 // Checks the catalog and the matching model. Run: node test/run.js
 const assert = require("assert");
-const { GENRES, CURATORS, BOOKS } = require("../books.js");
+const { GENRES, CURATORS, TAGS, BOOKS } = require("../books.js");
 const M = require("../model.js");
 const { TEXT } = require("../i18n.js");
 let n = 0;
@@ -122,6 +122,12 @@ t("a page of 25 books keeps the spread rules", () => {
 t("a small shelf shows every book on it, even two by one author", () => {
   const pool = M.filter(BOOKS, { cur: ["tangen"] });
   assert.strictEqual(M.pick(M.rank(pool, {}, "x"), { n: 25, spread: true }).length, pool.length);
+});
+
+t("every book has three hashtags, and a hashtag finds its books", () => {
+  for (const b of BOOKS) assert(b.tg.length === 3 && new Set(b.tg).size === 3 && b.tg.every((k) => TAGS[k] && TAGS[k].en && TAGS[k].no && !/\s/.test(TAGS[k].no)), b.t);
+  const lean = M.filter(BOOKS, { tag: "lean" });
+  assert(lean.some((b) => b.t === "The Toyota Way") && lean.every((b) => b.tg.includes("lean")));
 });
 
 console.log(`\n${n} checks passed, ${BOOKS.length} books`);

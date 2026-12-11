@@ -12,11 +12,12 @@
 
   // ---- state: the URL wins (shared links), then this browser's last visit, then the browser's language
   const browserLang = (navigator.languages || [navigator.language || ""]).some((l) => /^(nb|nn|no)\b/i.test(l)) ? "no" : "en";
-  let S = { lang: browserLang, role: null, kind: "all", genres: [], cur: [], prefs: {}, read: [] };
+  let S = { lang: browserLang, role: null, kind: "all", genres: [], cur: [], tag: null, prefs: {}, read: [] };
   let SHOWN = [];
   try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) S = { ...S, ...s }; } catch (e) {}
   if (!LANGS.includes(S.lang)) S.lang = browserLang;
   if (!ROLES[S.role]) S.role = null;
+  if (!TAGS[S.tag]) S.tag = null;
   function fromHash() {
     const h = new URLSearchParams(location.hash.slice(1));
     if (![...h.keys()].length) return false;
@@ -26,6 +27,7 @@
     S.kind = ["all", "f", "n"].includes(h.get("kind")) ? h.get("kind") : "all";
     S.genres = list("g", (x) => GENRES[x]);
     S.cur = list("by", (x) => CUR[x]);
+    S.tag = TAGS[h.get("tag")] ? h.get("tag") : null;
     S.prefs = {};
     AXES.forEach((ax) => { const v = Number(h.get(ax.k)); if (h.has(ax.k) && v >= 0 && v <= 100) S.prefs[ax.k] = v; });
     return true;
@@ -39,11 +41,12 @@
     if (S.kind !== "all") h.set("kind", S.kind);
     if (S.genres.length) h.set("g", S.genres.join(","));
     if (S.cur.length) h.set("by", S.cur.join(","));
+    if (S.tag) h.set("tag", S.tag);
     AXES.forEach((ax) => { const v = S.prefs[ax.k]; if (v != null && weight(v) > 0) h.set(ax.k, v); });
     const str = h.toString();
     history.replaceState(null, "", str ? "#" + str : location.pathname);
   }
-  const filters = () => ({ kind: S.kind, genres: S.genres, cur: S.cur });
+  const filters = () => ({ kind: S.kind, genres: S.genres, cur: S.cur, tag: S.tag });
 
   // ---- words ---------------------------------------------------------------------------------
   const t = (key, vars) => String(TEXT[S.lang][key] ?? TEXT.en[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars ? vars[k] : m));
@@ -52,6 +55,9 @@
   const curLine = (c) => (S.lang === "no" ? c.line_no : c.line);
   const names = (list) => (list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " " + t("and") + " " + list[list.length - 1]);
   const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  const tagLabel = (k) => "#" + TAGS[k][S.lang === "no" ? "no" : "en"];
+  const tagButtons = (b) => `<span class="hash" role="group" aria-label="${esc(t("tagsLabel"))}">${(b.tg || []).map((k) =>
+    `<button type="button" class="tag" data-tag="${k}">${esc(tagLabel(k))}</button>`).join("")}</span>`;
   function drawText() {
     document.documentElement.lang = S.lang === "no" ? "nb" : "en";
     document.title = t("docTitle");
@@ -154,7 +160,17 @@
     clearTimeout(rt); rt = setTimeout(changed, 120);
   }));
 
-  $("reset").onclick = () => { S = { ...S, role: null, kind: "all", genres: [], cur: [], prefs: {} }; changed(); };
+  $("reset").onclick = () => { S = { ...S, role: null, kind: "all", genres: [], cur: [], tag: null, prefs: {} }; changed(); };
+
+  // A hashtag shows every book that carries it. It starts from the whole shelf, keeping the role and sliders.
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tag]"); if (!b) return;
+    S = { ...S, tag: b.dataset.tag, kind: "all", genres: [], cur: [] };
+    if ($("dlg").open) $("dlg").close();
+    changed();
+    $("results").focus({ preventScroll: true });
+    $("results").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
 
   // ---- covers ---------------------------------------------------------------------------------
   const JACKETS = [[222, "34%", "26%"], [0, "45%", "33%"], [152, "33%", "26%"], [36, "62%", "34%"], [285, "24%", "32%"], [205, "22%", "33%"], [190, "52%", "25%"], [18, "48%", "34%"]];
@@ -162,10 +178,11 @@
   let CACHE = {};
   try { CACHE = JSON.parse(localStorage.getItem("next-read-covers-v1") || "{}"); } catch (e) {}
   const coverUrl = (b) => (typeof COVERS !== "undefined" && COVERS[b.id]) || CACHE[b.id] || null;
-  function coverHtml(b) {
+  // The first books on the page load at once; the rest wait until they are near the screen.
+  function coverHtml(b, eager) {
     const [h, s, l] = jacket(b), url = coverUrl(b);
     return `<span class="jk" style="--h:${h};--s:${s};--l:${l}" lang="en"><b>${esc(b.t)}</b><i>${esc(b.a)}</i></span>` +
-      (url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" onload="if(this.naturalWidth>40)this.classList.add('ok')" onerror="this.remove()">` : "");
+      (url ? `<img src="${esc(url)}" alt="" loading="${eager ? "eager" : "lazy"}"${eager ? ' fetchpriority="high"' : ""} decoding="async" onload="if(this.naturalWidth>40)this.classList.add('ok')" onerror="this.remove()">` : "");
   }
   // Books without a stored cover: ask Open Library from the browser, once, and remember the answer.
   const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[:(].*$/, "").replace(/&/g, " and ").replace(/[^a-z0-9 ]+/g, " ").replace(/^(the|a|an) /, "").replace(/\s+/g, " ").trim();
@@ -208,7 +225,7 @@
     if (any) picks.sort((x, y) => y.score - x.score);
     CURPICKS = picks;
 
-    const narrowed = S.kind !== "all" || S.genres.length || S.cur.length || S.role;
+    const narrowed = S.kind !== "all" || S.genres.length || S.cur.length || S.role || S.tag;
     const np = picks.length;
     $("resTitle").textContent = SHOWN.length ? t("titleMore", { n: np }) : any || narrowed ? t("titleYours", { n: np }) : t("titleStart", { n: np });
     const kindWord = t(S.kind === "f" ? "kindF" : S.kind === "n" ? "kindN" : "kindAll");
@@ -220,6 +237,9 @@
     if (S.role && pool.length) note += " " + roleWords(S.role)[2];
     if (pool.length > 1 && (any || narrowed)) note += " " + t("selectHint");
     $("resNote").textContent = note;
+    $("tagActive").hidden = !S.tag;
+    $("tagActive").innerHTML = S.tag ? `${esc(t("tagActive", { tag: "" })).replace(/\s*\.$/, "")} <b>${esc(tagLabel(S.tag))}</b>. <button class="textbtn" type="button" id="clearTag">${esc(t("clearTag"))}</button>` : "";
+    if (S.tag) $("clearTag").onclick = () => { S.tag = null; changed(); };
     $("more").hidden = pool.length <= N;
     $("more").textContent = t("more", { n: N });
 
@@ -228,7 +248,7 @@
       const by = (b.by || []).map((x) => CUR[x[0]].name);
       return `<li class="pick">
         <button class="open" type="button" data-i="${i}">
-          <span class="cover" data-cover="${b.id}">${coverHtml(b)}</span>
+          <span class="cover" data-cover="${b.id}">${coverHtml(b, true)}</span>
           <span class="body">
             <span class="title" lang="en">${esc(b.t)}</span>
             <span class="by">${esc(b.a)}, ${esc(yearText(b.y))}</span>
@@ -237,7 +257,7 @@
             ${by.length ? `<span class="rec">${esc(t("recLine"))} <b>${esc(names(by))}</b></span>` : ""}
           </span>
         </button>
-        <span class="side"><button class="textbtn" type="button" data-read="${i}">${esc(t("readIt"))}</button></span>
+        <span class="side">${tagButtons(b)}<button class="textbtn" type="button" data-read="${i}">${esc(t("readIt"))}</button></span>
       </li>`;
     }).join("");
     // The rest as a shelf of covers; select one to see it in full.
@@ -251,8 +271,8 @@
           <span class="t" lang="en">${esc(b.t)}</span>
           <span class="a">${esc(b.a)}</span>
           ${m != null ? `<span class="m"><span class="hl">${esc(t("match", { m }))}</span></span>` : ""}
-          ${tag ? `<span class="tag">${esc(tag)}</span>` : ""}
-        </button></li>`;
+          ${tag ? `<span class="why-tag">${esc(tag)}</span>` : ""}
+        </button>${tagButtons(b)}</li>`;
     }).join("");
     picks.forEach((r) => lookCover(r.b));
 
@@ -287,7 +307,7 @@
   // ---- whole shelf -----------------------------------------------------------------------------
   function drawShelf(pool) {
     const q = norm($("find").value);
-    const all = rank(pool, S.prefs, SEED, S.role).filter((r) => !q || norm(r.b.t + " " + r.b.a).includes(q));
+    const all = rank(pool, S.prefs, SEED, S.role).filter((r) => !q || norm([r.b.t, r.b.a].concat((r.b.tg || []).flatMap((k) => [TAGS[k].en, TAGS[k].no])).join(" ")).includes(q));
     const narrowed = pool.length !== BOOKS.length;
     $("allSum").textContent = narrowed ? t("shelfSome", { n: pool.length }) : t("shelfAll", { n: BOOKS.length });
     $("shelf").tBodies[0].innerHTML = all.map((r) => {
@@ -307,7 +327,7 @@
     OPEN = r;
     const b = r.b, m = matchPct(r);
     $("dCover").dataset.cover = b.id;
-    $("dCover").innerHTML = coverHtml(b);
+    $("dCover").innerHTML = coverHtml(b, true);
     lookCover(b);
     $("dTitle").textContent = b.t;
     $("dTitle").lang = "en";
@@ -315,6 +335,7 @@
     const year = b.y < 1000 ? t("written", { y: b.y }) : t("published", { y: b.y });
     $("dMeta").innerHTML = [m != null ? `<span class="hl soft">${esc(t("match", { m }))}</span>` : "", S.role && r.role >= ROLE_TAG ? esc(roleWords(S.role)[1]) + "." : "", esc(year), esc(t("pages", { n: b.pg })), esc(b.g.map(genreName).join(", ")) + "."].filter(Boolean).join(" ");
     $("dSum").textContent = b.s;
+    $("dTags").innerHTML = tagButtons(b);
     const recs = b.by || [];
     $("dRecWrap").hidden = !recs.length;
     $("dRec").innerHTML = recs.map(([cid, src]) => {

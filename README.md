@@ -13,7 +13,7 @@ There's no server, no database and no login. Everything runs in the browser.
 | `model.js` | The matching model: sliders, filters, ranking and picking five |
 | `books.js` | The catalog. Generated, don't edit by hand |
 | `covers.js` | Cover image addresses from Open Library |
-| `build/` | Source data (`data.py`) and the script that writes `books.js` |
+| `build/` | Source data (`data.py` for books and recommendations, `tags.py` for hashtags) and the script that writes `books.js` |
 | `test/run.js` | Checks for the catalog and the model |
 
 ## Change the interface text
@@ -24,7 +24,7 @@ The page opens in Norwegian for visitors whose browser is set to Norwegian, and 
 
 ## Add or change a book
 
-1. Edit `build/data.py`. New books go in `NEW`; recommendations go in `CURATORS`, each with a source link.
+1. Edit `build/data.py`. New books go in `NEW`; recommendations go in `CURATORS`, each with a source link. Give every new book three hashtags in `build/tags.py`.
 2. Run `python3 build/build.py`.
 3. Run `node test/run.js`.
 4. Commit and push. Vercel deploys the new version automatically.
