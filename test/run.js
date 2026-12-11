@@ -83,18 +83,28 @@ t("every interface text exists in English and Norwegian", () => {
   const keys = (o) => Object.keys(o).sort().join(",");
   assert.strictEqual(keys(TEXT.en), keys(TEXT.no));
   for (const lang of ["en", "no"]) {
-    for (const [k, v] of Object.entries(TEXT[lang])) if (k !== "axes") assert(typeof v === "string" && v.trim(), lang + "." + k);
+    for (const [k, v] of Object.entries(TEXT[lang])) if (k !== "axes" && k !== "roles") assert(typeof v === "string" && v.trim(), lang + "." + k);
     for (const ax of M.AXES) assert(TEXT[lang].axes[ax.k] && TEXT[lang].axes[ax.k].length === 5 && TEXT[lang].axes[ax.k].every(Boolean), lang + " axis " + ax.k);
     const vars = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
-    for (const k of Object.keys(TEXT.en)) if (k !== "axes") assert.strictEqual(vars(TEXT.en[k]), vars(TEXT.no[k]), "placeholders in " + k);
+    for (const k of Object.keys(TEXT.en)) if (k !== "axes" && k !== "roles") assert.strictEqual(vars(TEXT.en[k]), vars(TEXT.no[k]), "placeholders in " + k);
   }
   for (const g of Object.values(GENRES)) assert(g.name && g.name_no, "genre names");
+  for (const role of Object.keys(M.ROLES)) for (const lang of ["en", "no"]) assert(TEXT[lang].roles[role] && TEXT[lang].roles[role].length === 3, lang + " role " + role);
   for (const c of CURATORS) assert(c.line && c.line_no, "curator lines " + c.name);
 });
 
 t("reasons name an axis and a side", () => {
   const r = M.rank(BOOKS, { W: 0, U: 100 }, "x")[0];
   for (const x of M.reasons(r)) assert(M.AXES.some((a) => a.k === x.k) && ["L", "R"].includes(x.side));
+});
+
+t("a consultant gets consulting, improvement and change books first", () => {
+  const pool = M.filter(BOOKS, { kind: "all" });
+  const five = M.pick(M.rank(pool, {}, "x", "consult"), { n: 5, spread: true });
+  for (const r of five) assert(r.role >= 0.85, r.b.t + " " + r.role);
+  const lean = M.pick(M.rank(M.filter(BOOKS, { genres: ["improve"] }), {}, "x", "consult"), { n: 5 });
+  assert(lean.some((r) => r.b.t === "The Toyota Way"), "The Toyota Way in the improvement five");
+  assert.strictEqual(M.roleFit(BOOKS.find((b) => b.k === "f"), "consult"), 0);
 });
 
 console.log(`\n${n} checks passed, ${BOOKS.length} books`);

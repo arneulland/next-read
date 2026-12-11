@@ -11,15 +11,17 @@
 
   // ---- state: the URL wins (shared links), then this browser's last visit, then the browser's language
   const browserLang = (navigator.languages || [navigator.language || ""]).some((l) => /^(nb|nn|no)\b/i.test(l)) ? "no" : "en";
-  let S = { lang: browserLang, kind: "all", genres: [], cur: [], prefs: {}, read: [] };
+  let S = { lang: browserLang, role: null, kind: "all", genres: [], cur: [], prefs: {}, read: [] };
   let SHOWN = [];
   try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) S = { ...S, ...s }; } catch (e) {}
   if (!LANGS.includes(S.lang)) S.lang = browserLang;
+  if (!ROLES[S.role]) S.role = null;
   function fromHash() {
     const h = new URLSearchParams(location.hash.slice(1));
     if (![...h.keys()].length) return false;
     const list = (k, ok) => (h.get(k) || "").split(",").filter((x) => x && ok(x));
     if (LANGS.includes(h.get("lang"))) S.lang = h.get("lang");
+    S.role = ROLES[h.get("role")] ? h.get("role") : null;
     S.kind = ["all", "f", "n"].includes(h.get("kind")) ? h.get("kind") : "all";
     S.genres = list("g", (x) => GENRES[x]);
     S.cur = list("by", (x) => CUR[x]);
@@ -32,6 +34,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
     const h = new URLSearchParams();
     if (S.lang === "no") h.set("lang", "no");
+    if (S.role) h.set("role", S.role);
     if (S.kind !== "all") h.set("kind", S.kind);
     if (S.genres.length) h.set("g", S.genres.join(","));
     if (S.cur.length) h.set("by", S.cur.join(","));
@@ -63,6 +66,18 @@
   $("lang").addEventListener("click", (e) => {
     const b = e.target.closest("[data-lang]"); if (!b || b.dataset.lang === S.lang) return;
     S.lang = b.dataset.lang; drawText(); drawControls(); save(); render();
+  });
+
+  // ---- role: one at a time, select it again to clear it -----------------------------------
+  const roleWords = (r) => TEXT[S.lang].roles[r];
+  function drawRoles() {
+    $("roles").innerHTML = Object.keys(ROLES).map((r) =>
+      `<button type="button" class="chip" data-role="${r}" aria-pressed="${S.role === r}">${esc(roleWords(r)[0])}</button>`).join("");
+  }
+  $("roles").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-role]"); if (!b) return;
+    S.role = S.role === b.dataset.role ? null : b.dataset.role;
+    changed();
   });
 
   // ---- kind ---------------------------------------------------------------------------------
@@ -138,7 +153,7 @@
     clearTimeout(rt); rt = setTimeout(changed, 120);
   }));
 
-  $("reset").onclick = () => { S = { ...S, kind: "all", genres: [], cur: [], prefs: {} }; changed(); };
+  $("reset").onclick = () => { S = { ...S, role: null, kind: "all", genres: [], cur: [], prefs: {} }; changed(); };
 
   // ---- covers ---------------------------------------------------------------------------------
   const JACKETS = [[222, "34%", "26%"], [0, "45%", "33%"], [152, "33%", "26%"], [36, "62%", "34%"], [285, "24%", "32%"], [205, "22%", "33%"], [190, "52%", "25%"], [18, "48%", "34%"]];
@@ -174,23 +189,25 @@
 
   // ---- results ---------------------------------------------------------------------------------
   const matchPct = (r) => (r.fit == null ? null : Math.min(99, Math.round(r.fit * 100)));
-  const reasonWords = (r) => reasons(r).map((x) => { const w = axisWords(x.k); return x.side === "L" ? w.tagL : w.tagR; });
+  const ROLE_TAG = 0.85;
+  const reasonWords = (r) => (S.role && r.role >= ROLE_TAG ? [roleWords(S.role)[1]] : [])
+    .concat(reasons(r).map((x) => { const w = axisWords(x.k); return x.side === "L" ? w.tagL : w.tagR; })).slice(0, 2);
   const firstSentence = (s) => { const m = s.match(/^.+?[.!?](\s|$)/); return m ? m[0].trim() : s; };
   const yearText = (y) => (y < 1000 ? t("around", { y }) : y);
   let CURPICKS = [];
 
   function render() {
     const pool = filter(BOOKS, filters());
-    const ranked = rank(pool, S.prefs, SEED);
+    const ranked = rank(pool, S.prefs, SEED, S.role);
     const any = active(S.prefs);
     // Spread the five over topics unless the reader picked topics; mix novels and nonfiction only on a blank slate.
-    const opts = { n: 5, read: S.read, spread: !S.genres.length, mixKinds: S.kind === "all" && !any && !S.genres.length };
+    const opts = { n: 5, read: S.read, spread: !S.genres.length, mixKinds: S.kind === "all" && !any && !S.genres.length && !S.role };
     let picks = pick(ranked, { ...opts, shown: SHOWN });
     if (!picks.length && SHOWN.length) { SHOWN = []; picks = pick(ranked, opts); }
-    if (any) picks.sort((x, y) => y.fit - x.fit);
+    if (any) picks.sort((x, y) => y.score - x.score);
     CURPICKS = picks;
 
-    const narrowed = S.kind !== "all" || S.genres.length || S.cur.length;
+    const narrowed = S.kind !== "all" || S.genres.length || S.cur.length || S.role;
     $("resTitle").textContent = SHOWN.length ? t("titleMore") : any || narrowed ? t("titleYours") : t("titleStart");
     const kindWord = t(S.kind === "f" ? "kindF" : S.kind === "n" ? "kindN" : "kindAll");
     let note;
@@ -198,6 +215,8 @@
     else if (pool.length < 5) note = pool.length === 1 ? t("fewMatch1") : t("fewMatch", { n: pool.length });
     else if (!any && !narrowed) note = t("blank");
     else note = t("picked", { n: pool.length, kind: kindWord, by: S.cur.length ? t("pickedBy", { names: names(S.cur.map((c) => CUR[c].name)) }) : "" });
+    if (S.role && pool.length) note += " " + roleWords(S.role)[2];
+    if (pool.length >= 5 && (any || narrowed)) note += " " + t("selectHint");
     $("resNote").textContent = note;
     $("more").hidden = pool.length <= 5;
 
@@ -248,7 +267,7 @@
   // ---- whole shelf -----------------------------------------------------------------------------
   function drawShelf(pool) {
     const q = norm($("find").value);
-    const all = rank(pool, S.prefs, SEED).filter((r) => !q || norm(r.b.t + " " + r.b.a).includes(q));
+    const all = rank(pool, S.prefs, SEED, S.role).filter((r) => !q || norm(r.b.t + " " + r.b.a).includes(q));
     const narrowed = pool.length !== BOOKS.length;
     $("allSum").textContent = narrowed ? t("shelfSome", { n: pool.length }) : t("shelfAll", { n: BOOKS.length });
     $("shelf").tBodies[0].innerHTML = all.map((r) => {
@@ -259,7 +278,7 @@
   $("find").addEventListener("input", () => drawShelf(filter(BOOKS, filters())));
   $("shelf").addEventListener("click", (e) => {
     const b = e.target.closest("[data-id]"); if (!b) return;
-    openBook(rank([BYID[b.dataset.id]], S.prefs, SEED)[0]);
+    openBook(rank([BYID[b.dataset.id]], S.prefs, SEED, S.role)[0]);
   });
 
   // ---- book details ------------------------------------------------------------------------------
@@ -274,7 +293,7 @@
     $("dTitle").lang = "en";
     $("dBy").textContent = b.a;
     const year = b.y < 1000 ? t("written", { y: b.y }) : t("published", { y: b.y });
-    $("dMeta").innerHTML = [m != null ? `<span class="hl soft">${esc(t("match", { m }))}</span>` : "", esc(year), esc(t("pages", { n: b.pg })), esc(b.g.map(genreName).join(", ")) + "."].filter(Boolean).join(" ");
+    $("dMeta").innerHTML = [m != null ? `<span class="hl soft">${esc(t("match", { m }))}</span>` : "", S.role && r.role >= ROLE_TAG ? esc(roleWords(S.role)[1]) + "." : "", esc(year), esc(t("pages", { n: b.pg })), esc(b.g.map(genreName).join(", ")) + "."].filter(Boolean).join(" ");
     $("dSum").textContent = b.s;
     const recs = b.by || [];
     $("dRecWrap").hidden = !recs.length;
@@ -310,7 +329,7 @@
   }
 
   // ---- go ------------------------------------------------------------------------------------------
-  function drawControls() { drawKind(); drawGenres(); drawCurators(); drawSliders(); }
+  function drawControls() { drawRoles(); drawKind(); drawGenres(); drawCurators(); drawSliders(); }
   function changed() { SHOWN = []; drawControls(); save(); render(); }
   window.addEventListener("hashchange", () => { if (fromHash()) { SHOWN = []; drawText(); drawControls(); render(); } });
   drawText(); drawControls(); render();

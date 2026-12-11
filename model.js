@@ -45,11 +45,25 @@ function jitter(seed, id) {
   return ((h >>> 0) % 1000) / 1000;
 }
 
-// Ranked list: fit, a nudge for essential books, and a smaller nudge from the seed.
-function rank(books, prefs, seed) {
+// Who the reader is. A role moves books on the topics that matter for that work up the list,
+// without hiding anything: how much each topic counts, from 0 to 1.
+var ROLES = {
+  consult: { consult: 1, improve: 0.85, change: 0.85, lead: 0.6, biz: 0.6, mind: 0.45 },
+  lead: { lead: 1, change: 0.85, improve: 0.7, mind: 0.5, biz: 0.45, bio: 0.3 },
+  invest: { invest: 1, biz: 0.6, mind: 0.5, history: 0.35, bio: 0.3 },
+  found: { biz: 1, lead: 0.7, bio: 0.55, improve: 0.5, consult: 0.35, invest: 0.25 },
+};
+var ROLE_BOOST = 0.14;
+function roleFit(b, role) {
+  var w = ROLES[role]; if (!w) return 0;
+  return b.g.reduce(function (m, g) { return Math.max(m, w[g] || 0); }, 0);
+}
+
+// Ranked list: fit, a nudge for the reader's role, a nudge for essential books and a smaller one from the seed.
+function rank(books, prefs, seed, role) {
   return books.map(function (b) {
-    var m = match(b, prefs), fit = m.fit == null ? 0.5 : m.fit;
-    return { b: b, fit: m.fit, parts: m.parts, score: fit + 0.03 * b.r + 0.02 * jitter(seed || "", b.id) };
+    var m = match(b, prefs), fit = m.fit == null ? 0.5 : m.fit, rf = roleFit(b, role);
+    return { b: b, fit: m.fit, parts: m.parts, role: rf, score: fit + ROLE_BOOST * rf + 0.03 * b.r + 0.02 * jitter(seed || "", b.id) };
   }).sort(function (x, y) { return y.score - x.score || x.b.t.localeCompare(y.b.t); });
 }
 
@@ -87,4 +101,4 @@ function reasons(r) {
     .map(function (p) { return { k: p.k, side: p.v < 50 ? "L" : "R" }; });
 }
 
-if (typeof module !== "undefined") module.exports = { AXES: AXES, era: era, len: len, pos: pos, weight: weight, active: active, match: match, filter: filter, jitter: jitter, rank: rank, pick: pick, reasons: reasons, authorKey: authorKey };
+if (typeof module !== "undefined") module.exports = { AXES: AXES, ROLES: ROLES, roleFit: roleFit, era: era, len: len, pos: pos, weight: weight, active: active, match: match, filter: filter, jitter: jitter, rank: rank, pick: pick, reasons: reasons, authorKey: authorKey };

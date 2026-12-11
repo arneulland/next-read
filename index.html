@@ -38,6 +38,11 @@
   <div class="layout">
     <form class="controls" id="controls" data-t-aria="controls" aria-label="What you're in the mood for" onsubmit="return false">
       <fieldset class="group">
+        <legend><span data-t="roleTitle">I am</span> <span class="hint" data-t="roleHint">pick one, or none</span></legend>
+        <div class="chips" id="roles"></div>
+      </fieldset>
+
+      <fieldset class="group">
         <legend data-t="kind">Kind of book</legend>
         <div class="seg" id="kind" role="radiogroup" data-t-aria="kind" aria-label="Kind of book">
           <button type="button" role="radio" data-kind="all" data-t="both">Both</button>
