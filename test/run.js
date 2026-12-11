@@ -120,7 +120,8 @@ t("a page of 25 books keeps the spread rules", () => {
 });
 
 t("a small shelf shows every book on it, even two by one author", () => {
-  const pool = M.filter(BOOKS, { cur: ["tangen"] });
+  const pool = M.filter(BOOKS, { cur: ["bezos"] }); // ten books, two of them by Jim Collins
+  assert(pool.length < 25);
   assert.strictEqual(M.pick(M.rank(pool, {}, "x"), { n: 25, spread: true }).length, pool.length);
 });
 
