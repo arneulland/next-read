@@ -17,6 +17,7 @@
   try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) S = { ...S, ...s }; } catch (e) {}
   if (!LANGS.includes(S.lang)) S.lang = browserLang;
   if (!ROLES[S.role]) S.role = null;
+  const roleMeansNonfiction = () => { if (S.role) { S.kind = "n"; S.genres = S.genres.filter((g) => GENRES[g] && GENRES[g].k === "n"); } };
   if (!TAGS[S.tag]) S.tag = null;
   const HASH_KEYS = ["lang", "role", "kind", "g", "by", "tag"].concat(AXES.map((ax) => ax.k));
   function fromHash() {
@@ -32,8 +33,10 @@
     S.tag = TAGS[h.get("tag")] ? h.get("tag") : null;
     S.prefs = {};
     AXES.forEach((ax) => { const v = Number(h.get(ax.k)); if (h.has(ax.k) && v >= 0 && v <= 100) S.prefs[ax.k] = v; });
+    roleMeansNonfiction();
     return true;
   }
+  roleMeansNonfiction();
   fromHash();
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
@@ -86,6 +89,7 @@
   $("roles").addEventListener("click", (e) => {
     const b = e.target.closest("[data-role]"); if (!b) return;
     S.role = S.role === b.dataset.role ? null : b.dataset.role;
+    roleMeansNonfiction(); // a role is about books for work, so it picks nonfiction
     changed();
   });
 
@@ -97,12 +101,16 @@
     const b = e.target.closest("[data-kind]"); if (!b) return;
     S.kind = b.dataset.kind;
     if (S.kind !== "all") S.genres = S.genres.filter((g) => GENRES[g].k === S.kind);
+    if (S.kind !== "n") S.role = null;
     changed();
   });
   $("kind").addEventListener("keydown", (e) => {
     if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
     const order = ["all", "f", "n"], i = order.indexOf(S.kind) + (e.key === "ArrowRight" ? 1 : -1);
-    S.kind = order[(i + 3) % 3]; changed();
+    S.kind = order[(i + 3) % 3];
+    if (S.kind !== "all") S.genres = S.genres.filter((g) => GENRES[g].k === S.kind);
+    if (S.kind !== "n") S.role = null;
+    changed();
     document.querySelector(`#kind [data-kind="${S.kind}"]`).focus();
   });
 
@@ -111,7 +119,8 @@
     const groups = [["f", t("novels")], ["n", t("nonfiction")]].filter(([k]) => S.kind === "all" || S.kind === k);
     $("genres").innerHTML = groups.map(([k, label]) =>
       (groups.length > 1 ? `<span class="sub">${esc(label)}</span>` : "") +
-      Object.keys(GENRES).filter((id) => GENRES[id].k === k).map((id) =>
+      Object.keys(GENRES).filter((id) => GENRES[id].k === k)
+        .sort((x, y) => (S.role ? (ROLES[S.role][y] || 0) - (ROLES[S.role][x] || 0) : 0)).map((id) =>
         `<button type="button" class="chip" data-g="${id}" aria-pressed="${S.genres.includes(id)}">${esc(genreName(id))}</button>`).join("")
     ).join("");
   }
@@ -383,7 +392,7 @@
 
   // ---- small screens: the controls fold away behind one button ----------------------------------------
   function drawFiltersBtn() {
-    const n = (S.role ? 1 : 0) + (S.kind !== "all" ? 1 : 0) + S.genres.length + S.cur.length + (S.tag ? 1 : 0)
+    const n = (S.role ? 1 : S.kind !== "all" ? 1 : 0) + S.genres.length + S.cur.length + (S.tag ? 1 : 0)
       + AXES.filter((ax) => weight(S.prefs[ax.k] ?? 50) > 0).length;
     $("filtersN").textContent = n ? t("filtersOn", { n }) : "";
   }

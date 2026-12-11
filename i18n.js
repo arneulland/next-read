@@ -10,7 +10,7 @@ var TEXT = {
     h1: "What should you read next?",
     intro: "Say what you're in the mood for, and you'll get 25 books from a shelf of {n} novels and nonfiction. You can also stick to books that Warren Buffett, Bill Gates, Nicolai Tangen and other well-known readers have recommended.",
     controls: "What you're in the mood for",
-    roleTitle: "I am", roleHint: "pick one, or none",
+    roleTitle: "I am", roleHint: "for nonfiction you can use at work",
     roles: {
       consult: ["A consultant", "For consultants", "Books for consultants come first."],
       lead: ["A leader", "For leaders", "Books for leaders come first."],
@@ -74,7 +74,7 @@ var TEXT = {
     h1: "Hva skal du lese nå?",
     intro: "Si hva du er i humør for, så får du 25 bøker fra en hylle med {n} romaner og sakprosabøker. Du kan også holde deg til bøker som Warren Buffett, Bill Gates, Nicolai Tangen og andre kjente lesere har anbefalt.",
     controls: "Hva du er i humør for",
-    roleTitle: "Jeg er", roleHint: "velg én, eller ingen",
+    roleTitle: "Jeg er", roleHint: "for sakprosa du kan bruke på jobben",
     roles: {
       consult: ["Konsulent", "For konsulenter", "Bøker for konsulenter kommer først."],
       lead: ["Leder", "For ledere", "Bøker for ledere kommer først."],
