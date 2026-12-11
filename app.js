@@ -18,9 +18,11 @@
   if (!LANGS.includes(S.lang)) S.lang = browserLang;
   if (!ROLES[S.role]) S.role = null;
   if (!TAGS[S.tag]) S.tag = null;
+  const HASH_KEYS = ["lang", "role", "kind", "g", "by", "tag"].concat(AXES.map((ax) => ax.k));
   function fromHash() {
     const h = new URLSearchParams(location.hash.slice(1));
-    if (![...h.keys()].length) return false;
+    // Only a shared link carries state. Plain anchors like #results or #about must not reset the choices.
+    if (![...h.keys()].some((k) => HASH_KEYS.includes(k))) return false;
     const list = (k, ok) => (h.get(k) || "").split(",").filter((x) => x && ok(x));
     if (LANGS.includes(h.get("lang"))) S.lang = h.get("lang");
     S.role = ROLES[h.get("role")] ? h.get("role") : null;
@@ -175,15 +177,20 @@
   // ---- covers ---------------------------------------------------------------------------------
   const JACKETS = [[222, "34%", "26%"], [0, "45%", "33%"], [152, "33%", "26%"], [36, "62%", "34%"], [285, "24%", "32%"], [205, "22%", "33%"], [190, "52%", "25%"], [18, "48%", "34%"]];
   function jacket(b) { let h = 0; for (const c of b.t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return JACKETS[h % JACKETS.length]; }
+  const CACHE_KEY = "next-read-covers-v2";
   let CACHE = {};
-  try { CACHE = JSON.parse(localStorage.getItem("next-read-covers-v1") || "{}"); } catch (e) {}
-  const coverUrl = (b) => (typeof COVERS !== "undefined" && COVERS[b.id]) || CACHE[b.id] || null;
+  try { CACHE = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"); } catch (e) {}
+  // covers.js holds the cover chosen for each book by build/cover-picker.js; "" means the plain jacket.
+  const coverUrl = (b) => (typeof COVERS !== "undefined" && b.id in COVERS ? COVERS[b.id] : CACHE[b.id]) || null;
+  // Open Library covers come in two sizes: the medium one, and a large one for sharp screens and the details view.
+  const large = (url) => url.replace(/^(https:\/\/covers\.openlibrary\.org\/b\/id\/\d+)-M\.jpg$/, "$1-L.jpg");
   // All covers on the page start loading at once, so none of them pops in late while scrolling;
   // the five at the top go first.
-  function coverHtml(b, first) {
-    const [h, s, l] = jacket(b), url = coverUrl(b);
+  function coverHtml(b, first, big) {
+    const [h, s, l] = jacket(b), url = coverUrl(b), L = url && large(url);
+    const src = big && L ? L : url, set = !big && L !== url ? ` srcset="${esc(url)} 1x, ${esc(L)} 2x"` : "";
     return `<span class="jk" style="--h:${h};--s:${s};--l:${l}" lang="en"><b>${esc(b.t)}</b><i>${esc(b.a)}</i></span>` +
-      (url ? `<img src="${esc(url)}" alt=""${first ? ' fetchpriority="high"' : ""} decoding="async" onload="if(this.naturalWidth>40)this.classList.add('ok')" onerror="this.remove()">` : "");
+      (url ? `<img src="${esc(src)}"${set} alt=""${first ? ' fetchpriority="high"' : ""} decoding="async" onload="if(this.naturalWidth>40)this.classList.add('ok')" onerror="this.remove()">` : "");
   }
   // Books without a stored cover: ask Open Library from the browser, once, and remember the answer.
   const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[:(].*$/, "").replace(/&/g, " and ").replace(/[^a-z0-9 ]+/g, " ").replace(/^(the|a|an) /, "").replace(/\s+/g, " ").trim();
@@ -200,8 +207,8 @@
       const most = (x, y) => (y.edition_count || 0) - (x.edition_count || 0);
       const hit = docs.filter((d) => norm(d.title) === want).sort(most)[0] || docs.filter((d) => norm(d.title).startsWith(want + " ")).sort(most)[0];
       CACHE[b.id] = hit ? `https://covers.openlibrary.org/b/id/${hit.cover_i}-M.jpg` : "";
-      try { localStorage.setItem("next-read-covers-v1", JSON.stringify(CACHE)); } catch (e) {}
-      if (hit) document.querySelectorAll(`[data-cover="${b.id}"]`).forEach((el) => (el.innerHTML = coverHtml(b)));
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(CACHE)); } catch (e) {}
+      if (hit) document.querySelectorAll(`[data-cover="${b.id}"]`).forEach((el) => (el.innerHTML = coverHtml(b, false, el.id === "dCover")));
     } catch (e) { /* keep the jacket */ }
     pending.delete(b.id);
   }
@@ -297,9 +304,13 @@
     $("results").focus({ preventScroll: true });
     if ($("results").getBoundingClientRect().top < 0) $("results").scrollIntoView({ block: "start" });
   };
+  // On phones the button opens the share sheet (LinkedIn, messages, mail); elsewhere it copies the link.
+  const canShare = typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches;
+  if (canShare) $("share").dataset.t = "share";
   $("share").onclick = async () => {
     save();
     const btn = $("share");
+    if (canShare) { try { await navigator.share({ title: document.title, url: location.href }); } catch (e) { /* closed */ } return; }
     try { await navigator.clipboard.writeText(location.href); btn.textContent = t("copied"); }
     catch (e) { btn.textContent = t("copyFail"); }
     setTimeout(() => (btn.textContent = t("copy")), 2200);
@@ -328,7 +339,7 @@
     OPEN = r;
     const b = r.b, m = matchPct(r);
     $("dCover").dataset.cover = b.id;
-    $("dCover").innerHTML = coverHtml(b, true);
+    $("dCover").innerHTML = coverHtml(b, true, true);
     lookCover(b);
     $("dTitle").textContent = b.t;
     $("dTitle").lang = "en";
@@ -370,8 +381,21 @@
     new IntersectionObserver((es) => es.forEach((e) => $("jump").classList.toggle("away", e.isIntersecting)), { rootMargin: "0px 0px -30% 0px" }).observe($("results"));
   }
 
+  // ---- small screens: the controls fold away behind one button ----------------------------------------
+  function drawFiltersBtn() {
+    const n = (S.role ? 1 : 0) + (S.kind !== "all" ? 1 : 0) + S.genres.length + S.cur.length + (S.tag ? 1 : 0)
+      + AXES.filter((ax) => weight(S.prefs[ax.k] ?? 50) > 0).length;
+    $("filtersN").textContent = n ? t("filtersOn", { n }) : "";
+  }
+  function setPanel(open) { $("controls").classList.toggle("open", open); $("filtersBtn").setAttribute("aria-expanded", String(open)); }
+  $("filtersBtn").onclick = () => setPanel(!$("controls").classList.contains("open"));
+  $("jump").addEventListener("click", (e) => {
+    e.preventDefault(); setPanel(false);
+    $("results").focus({ preventScroll: true }); $("results").scrollIntoView({ block: "start" });
+  });
+
   // ---- go ------------------------------------------------------------------------------------------
-  function drawControls() { drawRoles(); drawKind(); drawGenres(); drawCurators(); drawSliders(); }
+  function drawControls() { drawRoles(); drawKind(); drawGenres(); drawCurators(); drawSliders(); drawFiltersBtn(); }
   function changed() { SHOWN = []; drawControls(); save(); render(); }
   window.addEventListener("hashchange", () => { if (fromHash()) { SHOWN = []; drawText(); drawControls(); render(); } });
   drawText(); drawControls(); render();

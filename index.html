@@ -4,10 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Next Read: find your next book</title>
-<meta name="description" content="Tell it what you're in the mood for and get 25 books, from novels to business classics, including picks by Warren Buffett, Bill Gates, Nicolai Tangen and others. In English and Norwegian.">
+<meta name="description" content="Tell it what you're in the mood for and get 25 books, from novels to business classics, including picks by Warren Buffett, Barack Obama, Nicolai Tangen, Bill Gates and others. In English and Norwegian.">
+<link rel="canonical" href="https://nextreadbooks.vercel.app/">
+<meta property="og:site_name" content="Next Read">
 <meta property="og:title" content="Next Read: find your next book">
-<meta property="og:description" content="25 books picked for your mood, from novels to business classics. Filter by what Buffett, Gates, Tangen and others have recommended.">
+<meta property="og:description" content="25 books picked for your mood, from novels to business classics. Or see what Buffett, Obama, Tangen, Gates and others recommend.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://nextreadbooks.vercel.app/">
+<meta property="og:image" content="https://nextreadbooks.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Next Read: What should you read next? Over 500 novels and nonfiction books.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FCFCFB">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,6 +45,7 @@
   </section>
 
   <div class="layout">
+    <button class="filters-btn" type="button" id="filtersBtn" aria-expanded="false" aria-controls="controls"><span data-t="filters">Refine the list</span><span class="n" id="filtersN"></span></button>
     <form class="controls" id="controls" data-t-aria="controls" aria-label="What you're in the mood for" onsubmit="return false">
       <fieldset class="group">
         <legend><span data-t="roleTitle">I am</span> <span class="hint" data-t="roleHint">pick one, or none</span></legend>

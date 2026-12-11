@@ -23,6 +23,7 @@ var TEXT = {
     topics: "Topics",
     reset: "Start over",
     jump: "See your books",
+    filters: "Refine the list", filtersOn: "{n} selected", share: "Share",
     noPref: "No preference", leaning: "Leaning {side}",
     axes: {
       W: ["Mood", "Light and fun", "Serious and heavy", "Light and fun", "Serious"],
@@ -86,6 +87,7 @@ var TEXT = {
     topics: "Temaer",
     reset: "Start på nytt",
     jump: "Se bøkene dine",
+    filters: "Tilpass utvalget", filtersOn: "{n} valgt", share: "Del",
     noPref: "Ingen preferanse", leaning: "Heller mot {side}",
     axes: {
       W: ["Stemning", "Lett og morsom", "Alvorlig og tung", "Lett og morsom", "Alvorlig"],
