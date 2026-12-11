@@ -126,7 +126,6 @@
     if (c.eng) s += 0.4;
     if (c.year >= 2000) s += 0.4;
     if (c.year >= 2010) s += 0.3;
-    if (c.src === "work") s += 0.3;
     if (c.isbn) s += 0.2;
     return { s, f };
   }
@@ -146,15 +145,17 @@
     const add = (id, meta) => { if (id > 0 && !cands.has(id)) cands.set(id, { id, url: OL + id + "-L.jpg", ...meta }); };
     const allow = OTHER_LANGS[b.id] || [];
     for (const w of works) {
-      if (w.cover_i) add(w.cover_i, { src: "work", eng: true, year: 0 });
+      if (w.cover_i) add(w.cover_i, { src: "work", eng: false, year: 0 }); // can come from any edition, in any language
       const ed = await api("https://openlibrary.org" + w.key + "/editions.json?limit=60");
       const entries = ((ed && ed.entries) || []).map((e) => {
         const langs = (e.languages || []).map((l) => l.key.split("/").pop());
         const year = +((String(e.publish_date || "").match(/(19|20)\d\d/) || [0])[0]);
-        return { e, langs, year, eng: !langs.length || langs.includes("eng"), audio: /audio|cd|mp3|cassette|audible|sound/i.test(e.physical_format || ""), isbn: (e.isbn_10 || [])[0] || null };
+        return { e, langs, year, eng: langs.includes("eng"), audio: /audio|cd|mp3|cassette|audible|sound/i.test(e.physical_format || ""), isbn: (e.isbn_10 || [])[0] || null };
       }).filter((x) => (x.e.covers || []).some((c) => c > 0) && !x.audio
         && !/\((chinese|japanese|korean|spanish|german|french|italian|russian|portuguese|polish|dutch|turkish|arabic|hebrew|vietnamese|thai)\b[^)]*\)/i.test(x.e.title || "")
-        && (x.eng || x.langs.some((l) => allow.includes(l)) || (!x.langs.length && tOK(x.e.title || ""))))
+        // English editions, editions in the book's own language, or editions without a language whose title
+        // matches (Open Library often leaves out the language, and a Spanish "Antifrágil" must not slip through).
+        && (x.langs.includes("eng") || x.langs.some((l) => allow.includes(l)) || (!x.langs.length && tOK(x.e.title || ""))))
         .sort((x, y) => (y.eng - x.eng) || (y.year - x.year));
       for (const x of entries.slice(0, 10)) add(x.e.covers.find((c) => c > 0), { src: "edition", eng: x.eng, year: x.year, isbn: x.isbn, fmt: x.e.physical_format || "" });
       if (cands.size >= 10) break;
