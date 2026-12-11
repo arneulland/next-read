@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next Read: find your next book</title>
+<meta name="description" content="Tell it what you're in the mood for and get five books, from novels to business classics, including picks by Warren Buffett, Bill Gates, Nicolai Tangen and others. In English and Norwegian.">
+<meta property="og:title" content="Next Read: find your next book">
+<meta property="og:description" content="Five books picked for your mood, from novels to business classics. Filter by what Buffett, Gates, Tangen and others have recommended.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#FCFCFB">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#results" data-t="skip">Skip to your books</a>
+
+<header class="top">
+  <a class="mark" href="/" data-t-aria="home" aria-label="Next Read, start over">Next Read</a>
+  <div class="top-right">
+    <a class="toplink" href="#about" data-t="howLink">How it works</a>
+    <div class="lang" id="lang" role="group" data-t-aria="langLabel" aria-label="Language">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="no" lang="nb" aria-pressed="false">Norsk</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1 data-t="h1">What should you read next?</h1>
+    <p id="intro"></p>
+  </section>
+
+  <div class="layout">
+    <form class="controls" id="controls" data-t-aria="controls" aria-label="What you're in the mood for" onsubmit="return false">
+      <fieldset class="group">
+        <legend data-t="kind">Kind of book</legend>
+        <div class="seg" id="kind" role="radiogroup" data-t-aria="kind" aria-label="Kind of book">
+          <button type="button" role="radio" data-kind="all" data-t="both">Both</button>
+          <button type="button" role="radio" data-kind="f" data-t="novels">Novels</button>
+          <button type="button" role="radio" data-kind="n" data-t="nonfiction">Nonfiction</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend><span data-t="recBy">Recommended by</span> <span class="hint" data-t="pickAny">pick any, or none</span></legend>
+        <div class="chips" id="curators"></div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend><span data-t="fine">Fine-tune</span> <span class="hint" data-t="fineHint">leave a slider in the middle if you don't mind</span></legend>
+        <div class="dials" id="dials"></div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend><span data-t="topics">Topics</span> <span class="hint" data-t="pickAny">pick any, or none</span></legend>
+        <div class="chips" id="genres"></div>
+      </fieldset>
+
+      <button class="textbtn" type="button" id="reset" data-t="reset">Start over</button>
+    </form>
+    <a class="jump" id="jump" href="#results" data-t="jump">See your five books</a>
+
+    <section class="results" id="results" aria-labelledby="resTitle" tabindex="-1">
+      <div class="res-head">
+        <h2 id="resTitle">Five to start with</h2>
+        <div class="res-acts">
+          <button class="btn" type="button" id="more" data-t="more">Show five more</button>
+          <button class="btn ghost" type="button" id="share" data-t="copy">Copy link</button>
+        </div>
+      </div>
+      <p class="res-note" id="resNote" aria-live="polite"></p>
+      <ol class="picks" id="picks"></ol>
+      <p class="res-note" id="readNote" hidden></p>
+
+      <details class="all" id="all">
+        <summary id="allSum">Browse the whole shelf</summary>
+        <label class="find"><span data-t="find">Search by title or author</span><input type="search" id="find" autocomplete="off" spellcheck="false"></label>
+        <div class="scroll"><table class="shelf" id="shelf">
+          <thead><tr><th scope="col" data-t="thBook">Book</th><th scope="col" data-t="thTopic">Topic</th><th scope="col" class="num" data-t="thYear">Year</th><th scope="col" class="num" data-t="thPages">Pages</th><th scope="col" class="num" data-t="thMatch">Match</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </details>
+    </section>
+  </div>
+
+  <section class="about" id="about">
+    <h2 data-t="aboutTitle">How it works</h2>
+    <div class="about-cols">
+      <p data-t="about1"></p>
+      <p data-t="about2"></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p data-t="foot"></p>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+  <button class="x" type="button" id="dClose" data-t-aria="close" aria-label="Close">×</button>
+  <div class="dlg">
+    <div class="cover big" id="dCover"></div>
+    <div class="dbody">
+      <h2 id="dTitle"></h2>
+      <p class="by" id="dBy"></p>
+      <p class="meta" id="dMeta"></p>
+      <p class="sum" id="dSum" lang="en"></p>
+      <div id="dRecWrap">
+        <h3 data-t="recBy">Recommended by</h3>
+        <ul class="recs" id="dRec"></ul>
+      </div>
+      <h3 data-t="fits">How it fits what you asked for</h3>
+      <ul class="why" id="dWhy"></ul>
+      <div class="acts">
+        <a class="btn" id="dGood" target="_blank" rel="noopener" data-t="good">Reviews on Goodreads</a>
+        <a class="btn ghost" id="dAdl" target="_blank" rel="noopener" data-t="adl">Find it at Adlibris</a>
+        <a class="btn ghost" id="dAmz" target="_blank" rel="noopener" data-t="amz">Find it on Amazon</a>
+        <button class="textbtn" type="button" id="dRead"></button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script src="/books.js"></script>
+<script src="/covers.js"></script>
+<script src="/i18n.js"></script>
+<script src="/model.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
