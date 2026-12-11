@@ -107,4 +107,21 @@ t("a consultant gets consulting, improvement and change books first", () => {
   assert.strictEqual(M.roleFit(BOOKS.find((b) => b.k === "f"), "consult"), 0);
 });
 
+t("a page of 25 books keeps the spread rules", () => {
+  const page = M.pick(M.rank(BOOKS, {}, "x"), { n: 25, spread: true, mixKinds: true });
+  assert.strictEqual(page.length, 25);
+  assert.strictEqual(new Set(page.map((r) => M.authorKey(r.b))).size, 25);
+  const perGenre = {}; page.forEach((r) => (perGenre[r.b.g[0]] = (perGenre[r.b.g[0]] || 0) + 1));
+  assert(Math.max(...Object.values(perGenre)) <= 10, JSON.stringify(perGenre));
+  const novels = page.filter((r) => r.b.k === "f").length;
+  assert(novels >= 10 && novels <= 15, "novels " + novels);
+  const next = M.pick(M.rank(BOOKS, {}, "x"), { n: 25, spread: true, mixKinds: true, shown: page.map((r) => r.b.id) });
+  assert(next.length === 25 && !next.some((r) => page.includes(r)));
+});
+
+t("a small shelf shows every book on it, even two by one author", () => {
+  const pool = M.filter(BOOKS, { cur: ["tangen"] });
+  assert.strictEqual(M.pick(M.rank(pool, {}, "x"), { n: 25, spread: true }).length, pool.length);
+});
+
 console.log(`\n${n} checks passed, ${BOOKS.length} books`);

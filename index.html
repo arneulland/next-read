@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Next Read: find your next book</title>
-<meta name="description" content="Tell it what you're in the mood for and get five books, from novels to business classics, including picks by Warren Buffett, Bill Gates, Nicolai Tangen and others. In English and Norwegian.">
+<meta name="description" content="Tell it what you're in the mood for and get 25 books, from novels to business classics, including picks by Warren Buffett, Bill Gates, Nicolai Tangen and others. In English and Norwegian.">
 <meta property="og:title" content="Next Read: find your next book">
-<meta property="og:description" content="Five books picked for your mood, from novels to business classics. Filter by what Buffett, Gates, Tangen and others have recommended.">
+<meta property="og:description" content="25 books picked for your mood, from novels to business classics. Filter by what Buffett, Gates, Tangen and others have recommended.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#FCFCFB">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -68,18 +68,20 @@
 
       <button class="textbtn" type="button" id="reset" data-t="reset">Start over</button>
     </form>
-    <a class="jump" id="jump" href="#results" data-t="jump">See your five books</a>
+    <a class="jump" id="jump" href="#results" data-t="jump">See your books</a>
 
     <section class="results" id="results" aria-labelledby="resTitle" tabindex="-1">
       <div class="res-head">
-        <h2 id="resTitle">Five to start with</h2>
+        <h2 id="resTitle">25 books to start with</h2>
         <div class="res-acts">
-          <button class="btn" type="button" id="more" data-t="more">Show five more</button>
+          <button class="btn" type="button" id="more">Show 25 more</button>
           <button class="btn ghost" type="button" id="share" data-t="copy">Copy link</button>
         </div>
       </div>
       <p class="res-note" id="resNote" aria-live="polite"></p>
       <ol class="picks" id="picks"></ol>
+      <h3 class="rest-title" id="restTitle" hidden></h3>
+      <ol class="grid" id="grid"></ol>
       <p class="res-note" id="readNote" hidden></p>
 
       <details class="all" id="all">

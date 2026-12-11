@@ -8,6 +8,7 @@
   const KEY = "next-read-v1";
   const SEED = new Date().toLocaleDateString("sv");
   const LANGS = ["en", "no"];
+  const N = 25, TOP = 5; // books per page, and how many of them are shown in full
 
   // ---- state: the URL wins (shared links), then this browser's last visit, then the browser's language
   const browserLang = (navigator.languages || [navigator.language || ""]).some((l) => /^(nb|nn|no)\b/i.test(l)) ? "no" : "en";
@@ -202,25 +203,27 @@
     const any = active(S.prefs);
     // Spread the five over topics unless the reader picked topics; mix novels and nonfiction only on a blank slate.
     const opts = { n: 5, read: S.read, spread: !S.genres.length, mixKinds: S.kind === "all" && !any && !S.genres.length && !S.role };
-    let picks = pick(ranked, { ...opts, shown: SHOWN });
-    if (!picks.length && SHOWN.length) { SHOWN = []; picks = pick(ranked, opts); }
+    let picks = pick(ranked, { ...opts, n: N, shown: SHOWN });
+    if (!picks.length && SHOWN.length) { SHOWN = []; picks = pick(ranked, { ...opts, n: N }); }
     if (any) picks.sort((x, y) => y.score - x.score);
     CURPICKS = picks;
 
     const narrowed = S.kind !== "all" || S.genres.length || S.cur.length || S.role;
-    $("resTitle").textContent = SHOWN.length ? t("titleMore") : any || narrowed ? t("titleYours") : t("titleStart");
+    const np = picks.length;
+    $("resTitle").textContent = SHOWN.length ? t("titleMore", { n: np }) : any || narrowed ? t("titleYours", { n: np }) : t("titleStart", { n: np });
     const kindWord = t(S.kind === "f" ? "kindF" : S.kind === "n" ? "kindN" : "kindAll");
     let note;
     if (!pool.length) note = t("noneMatch");
-    else if (pool.length < 5) note = pool.length === 1 ? t("fewMatch1") : t("fewMatch", { n: pool.length });
+    else if (pool.length <= N && narrowed) note = pool.length === 1 ? t("fewMatch1") : t("fewMatch", { n: pool.length });
     else if (!any && !narrowed) note = t("blank");
     else note = t("picked", { n: pool.length, kind: kindWord, by: S.cur.length ? t("pickedBy", { names: names(S.cur.map((c) => CUR[c].name)) }) : "" });
     if (S.role && pool.length) note += " " + roleWords(S.role)[2];
-    if (pool.length >= 5 && (any || narrowed)) note += " " + t("selectHint");
+    if (pool.length > 1 && (any || narrowed)) note += " " + t("selectHint");
     $("resNote").textContent = note;
-    $("more").hidden = pool.length <= 5;
+    $("more").hidden = pool.length <= N;
+    $("more").textContent = t("more", { n: N });
 
-    $("picks").innerHTML = picks.map((r, i) => {
+    $("picks").innerHTML = picks.slice(0, TOP).map((r, i) => {
       const b = r.b, m = matchPct(r), why = reasonWords(r);
       const by = (b.by || []).map((x) => CUR[x[0]].name);
       return `<li class="pick">
@@ -237,6 +240,20 @@
         <span class="side"><button class="textbtn" type="button" data-read="${i}">${esc(t("readIt"))}</button></span>
       </li>`;
     }).join("");
+    // The rest as a shelf of covers; select one to see it in full.
+    const rest = picks.slice(TOP);
+    $("restTitle").hidden = !rest.length;
+    $("restTitle").textContent = t("restTitle", { n: rest.length });
+    $("grid").innerHTML = rest.map((r, j) => {
+      const b = r.b, m = matchPct(r), tag = reasonWords(r)[0];
+      return `<li class="card"><button class="open" type="button" data-i="${j + TOP}">
+          <span class="cover" data-cover="${b.id}">${coverHtml(b)}</span>
+          <span class="t" lang="en">${esc(b.t)}</span>
+          <span class="a">${esc(b.a)}</span>
+          ${m != null ? `<span class="m"><span class="hl">${esc(t("match", { m }))}</span></span>` : ""}
+          ${tag ? `<span class="tag">${esc(tag)}</span>` : ""}
+        </button></li>`;
+    }).join("");
     picks.forEach((r) => lookCover(r.b));
 
     const nr = S.read.length;
@@ -245,6 +262,9 @@
     if (nr) $("clearRead").onclick = () => { S.read = []; save(); render(); };
     drawShelf(pool);
   }
+  $("grid").addEventListener("click", (e) => {
+    const o = e.target.closest("[data-i]"); if (o) openBook(CURPICKS[+o.dataset.i]);
+  });
   $("picks").addEventListener("click", (e) => {
     const o = e.target.closest("[data-i]"); if (o) return openBook(CURPICKS[+o.dataset.i]);
     const rd = e.target.closest("[data-read]");

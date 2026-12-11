@@ -70,25 +70,27 @@ function rank(books, prefs, seed, role) {
 function authorKey(b) { return String(b.a).replace(/\(.*?\)/g, "").split(/,| and /)[0].trim().toLowerCase(); }
 
 // Picks n books from a ranked list. Skips books already read or already shown and allows one book per
-// author. With opts.spread, it first tries to keep to two books per main genre among the closest
-// matches; with opts.mixKinds, it also keeps to three novels or three nonfiction books.
-var SPREAD_WINDOW = 24;
+// author. With opts.spread, it first tries to keep any one main genre to two in five (40%) among the
+// closest matches; with opts.mixKinds, it also keeps novels and nonfiction to three in five (60%) each.
 function pick(ranked, opts) {
   var n = opts.n || 5, skip = {}, out = [], authors = {}, genres = {}, kinds = {};
   (opts.read || []).concat(opts.shown || []).forEach(function (id) { skip[id] = 1; });
   var open = ranked.filter(function (r) { return !skip[r.b.id]; });
+  var genreCap = Math.max(2, Math.ceil(n * 0.4)), kindCap = Math.max(3, Math.ceil(n * 0.6)), windowSize = Math.max(24, n * 4);
   function ok(r, strict) {
     var b = r.b;
     if (out.indexOf(r) >= 0 || authors[authorKey(b)]) return false;
     if (!strict) return true;
-    if (opts.spread && (genres[b.g[0]] || 0) >= 2) return false;
-    if (opts.mixKinds && (kinds[b.k] || 0) >= 3) return false;
+    if (opts.spread && (genres[b.g[0]] || 0) >= genreCap) return false;
+    if (opts.mixKinds && (kinds[b.k] || 0) >= kindCap) return false;
     return true;
   }
   function take(r) { out.push(r); authors[authorKey(r.b)] = 1; genres[r.b.g[0]] = (genres[r.b.g[0]] || 0) + 1; kinds[r.b.k] = (kinds[r.b.k] || 0) + 1; }
   var i;
-  if (opts.spread || opts.mixKinds) for (i = 0; i < Math.min(open.length, SPREAD_WINDOW) && out.length < n; i++) if (ok(open[i], true)) take(open[i]);
+  if (opts.spread || opts.mixKinds) for (i = 0; i < Math.min(open.length, windowSize) && out.length < n; i++) if (ok(open[i], true)) take(open[i]);
   for (i = 0; i < open.length && out.length < n; i++) if (ok(open[i], false)) take(open[i]);
+  // Still short, as with a small filtered shelf: allow a second book by the same author.
+  for (i = 0; i < open.length && out.length < n; i++) if (out.indexOf(open[i]) < 0) take(open[i]);
   return out;
 }
 
