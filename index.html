@@ -30,8 +30,7 @@
 <header class="top">
   <a class="mark" href="/" data-t-aria="home" aria-label="Next Read, start over">Next Read</a>
   <div class="top-right">
-    <a class="toplink" href="#about" data-t="howLink">How it works</a>
-    <a class="toplink" href="#podcasts" data-t="podLink">Podcasts</a>
+    <a class="toplink" data-view-only="books" href="#about" data-t="howLink">How it works</a>
     <div class="lang" id="lang" role="group" data-t-aria="langLabel" aria-label="Language">
       <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
       <button type="button" data-lang="no" lang="nb" aria-pressed="false">Norsk</button>
@@ -41,11 +40,15 @@
 
 <main>
   <section class="hero">
-    <h1 data-t="h1">What should you read next?</h1>
+    <h1 id="h1" data-t="h1">What should you read next?</h1>
+    <div class="views" id="views" role="group" data-t-aria="viewLabel" aria-label="What are you looking for?">
+      <button type="button" class="view" data-view="books" aria-pressed="true"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9h13a5 5 0 0 1 3 1 5 5 0 0 1 3-1h13v29H27a4 4 0 0 0-3 1.5A4 4 0 0 0 21 38H8z"/><path d="M24 10v29"/></svg><span class="vt"><b data-t="viewBooks">Find a book</b><small data-t="viewBooksSub">Tell us your mood. Get 25 books.</small></span></button>
+      <button type="button" class="view" data-view="pods" aria-pressed="false"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 29v-5a15 15 0 0 1 30 0v5"/><rect x="7" y="28" width="8" height="12" rx="3"/><rect x="33" y="28" width="8" height="12" rx="3"/></svg><span class="vt"><b data-t="viewPods">Find a podcast</b><small data-t="viewPodsSub">Seven shows on AI, tech and science.</small></span></button>
+    </div>
     <p id="intro"></p>
   </section>
 
-  <div class="layout">
+  <div class="layout" id="booksView" data-view-only="books">
     <button class="filters-btn" type="button" id="filtersBtn" aria-expanded="false" aria-controls="controls"><span data-t="filters">Refine the list</span><span class="n" id="filtersN"></span></button>
     <form class="controls" id="controls" data-t-aria="controls" aria-label="What you're in the mood for" onsubmit="return false">
       <fieldset class="group">
@@ -107,9 +110,7 @@
     </section>
   </div>
 
-  <section class="pods" id="podcasts" aria-labelledby="podTitle">
-    <h2 id="podTitle" data-t="podTitle">Podcasts</h2>
-    <p class="pods-intro" data-t="podIntro"></p>
+  <section class="pods" id="podcasts" data-view-only="pods" hidden data-t-aria="podTitle" aria-label="Podcasts">
     <ul class="pod-list">
       <li class="pod">
         <h3>KI til Kaffen</h3>
@@ -156,7 +157,7 @@
     </ul>
   </section>
 
-  <section class="about" id="about">
+  <section class="about" id="about" data-view-only="books">
     <h2 data-t="aboutTitle">How it works</h2>
     <div class="about-cols">
       <p data-t="about1"></p>

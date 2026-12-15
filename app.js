@@ -12,19 +12,21 @@
 
   // ---- state: the URL wins (shared links), then this browser's last visit, then the browser's language
   const browserLang = (navigator.languages || [navigator.language || ""]).some((l) => /^(nb|nn|no)\b/i.test(l)) ? "no" : "en";
-  let S = { lang: browserLang, role: null, kind: "all", genres: [], cur: [], tag: null, prefs: {}, read: [] };
+  let S = { view: "books", lang: browserLang, role: null, kind: "all", genres: [], cur: [], tag: null, prefs: {}, read: [] };
   let SHOWN = [];
   try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) S = { ...S, ...s }; } catch (e) {}
   if (!LANGS.includes(S.lang)) S.lang = browserLang;
+  if (!["books", "pods"].includes(S.view)) S.view = "books";
   if (!ROLES[S.role]) S.role = null;
   const roleMeansNonfiction = () => { if (S.role) { S.kind = "n"; S.genres = S.genres.filter((g) => GENRES[g] && GENRES[g].k === "n"); } };
   if (!TAGS[S.tag]) S.tag = null;
-  const HASH_KEYS = ["lang", "role", "kind", "g", "by", "tag"].concat(AXES.map((ax) => ax.k));
+  const HASH_KEYS = ["view", "lang", "role", "kind", "g", "by", "tag"].concat(AXES.map((ax) => ax.k));
   function fromHash() {
     const h = new URLSearchParams(location.hash.slice(1));
     // Only a shared link carries state. Plain anchors like #results or #about must not reset the choices.
     if (![...h.keys()].some((k) => HASH_KEYS.includes(k))) return false;
     const list = (k, ok) => (h.get(k) || "").split(",").filter((x) => x && ok(x));
+    S.view = h.get("view") === "pods" ? "pods" : "books";
     if (LANGS.includes(h.get("lang"))) S.lang = h.get("lang");
     S.role = ROLES[h.get("role")] ? h.get("role") : null;
     S.kind = ["all", "f", "n"].includes(h.get("kind")) ? h.get("kind") : "all";
@@ -41,6 +43,7 @@
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
     const h = new URLSearchParams();
+    if (S.view === "pods") h.set("view", "pods");
     if (S.lang === "no") h.set("lang", "no");
     if (S.role) h.set("role", S.role);
     if (S.kind !== "all") h.set("kind", S.kind);
@@ -68,13 +71,21 @@
     document.title = t("docTitle");
     document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
     document.querySelectorAll("[data-t-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.tAria)));
-    $("intro").textContent = t("intro", { n: BOOKS.length });
+    $("h1").dataset.t = S.view === "pods" ? "h1Pod" : "h1";
+    $("h1").textContent = t($("h1").dataset.t);
+    $("intro").textContent = t(S.view === "pods" ? "podIntro" : "intro", { n: BOOKS.length });
+    document.querySelectorAll("[data-view-only]").forEach((el) => (el.hidden = el.dataset.viewOnly !== S.view));
+    document.querySelectorAll("#views [data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === S.view)));
     document.querySelectorAll("#lang [data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === S.lang)));
     AXES.forEach((ax) => {
       const w = axisWords(ax.k);
       $("n" + ax.k).textContent = w.name; $("l" + ax.k).textContent = w.left; $("r" + ax.k).textContent = w.right;
     });
   }
+  $("views").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-view]"); if (!b || b.dataset.view === S.view) return;
+    S.view = b.dataset.view; drawText(); save();
+  });
   $("lang").addEventListener("click", (e) => {
     const b = e.target.closest("[data-lang]"); if (!b || b.dataset.lang === S.lang) return;
     S.lang = b.dataset.lang; drawText(); drawControls(); save(); render();
